@@ -5,20 +5,52 @@ import br.com.javaskewb.core.Mapping.Moves.Moves;
 import br.com.javaskewb.core.Mapping.Parts.Center;
 import br.com.javaskewb.core.Mapping.Parts.Corner;
 import br.com.javaskewb.core.Mapping.Moves.AdvancedMoves;
+import br.com.javaskewb.core.Solution.Solution;
+import br.com.javaskewb.core.utils.LinkedQueue;
+import br.com.javaskewb.core.utils.StateRank;
 
+import java.io.*;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
+import java.util.concurrent.ForkJoinPool;
+import java.util.stream.IntStream;
 
 public class State {
+    private static final int SCRAMBLE_BATCH_SIZE = 4_096;
     private static final Random random = new Random();
     private static final List<CentersFaces> perspectives = perspectivesCenterFaces();
 
     private List<Center> centers;
     private List<Corner> corners;
+
+    private List<Integer> intCenters;
+    private List<Integer> intCorners;
+
     int perspective;
 
     public State(List<Center> centers, List<Corner> corners){
         setCenters(centers);
         setCorners(corners);
+    }
+
+    public State(List<Integer> centerCorners){
+        intCenters = new ArrayList<>(8);
+        intCorners = new ArrayList<>(24);
+
+        centers = new ArrayList<>(6);
+        for (int i = 0; i < 6; i++) {
+            centers.add(new Center(centerCorners.get(i)));
+            intCenters.add(centerCorners.get(i));
+        }
+
+        corners = new ArrayList<>(8);
+        int cont = 0;
+        for (int i=6; i<30; i+=3) {
+            List<Integer> faces = centerCorners.subList(i, i + 3);
+            corners.add(new Corner(cont++, faces));
+            intCorners.addAll(faces);
+        }
     }
 
     public static State getSolvedState(){
@@ -53,23 +85,23 @@ public class State {
     }
 
     private static List<CentersFaces> perspectivesCenterFaces(){
-        List<CentersFaces> centersFacesList = new Stack<>();
+        List<CentersFaces> centersFacesList = new ArrayList<>();
 
         String[] moves = "x y z x' y' z'".split(" ");
 
-        Stack<CentersFaces> queue = new Stack<>();
-        queue.add(new CentersFaces(Moves.getCenterMatrix(), Moves.getFacesMatrix()));
+        LinkedQueue<CentersFaces> queue = new LinkedQueue<>();
+        queue.enqueue(new CentersFaces(Moves.getCenterMatrix(), Moves.getFacesMatrix()));
 
         AdvancedMoves advancedMoves = new AdvancedMoves();
 
         while (!queue.isEmpty()){
-            CentersFaces centersFaces = queue.removeLast();
+            CentersFaces centersFaces = queue.dequeue();
             for (String move: moves){
                 CentersFaces newCentersFaces = Moves.mulCenterFaces(advancedMoves.getMove(move), centersFaces);
 
                 if (!centersFacesList.contains(newCentersFaces)){
                     centersFacesList.add(newCentersFaces);
-                    queue.add(newCentersFaces);
+                    queue.enqueue(newCentersFaces);
                 }
 
             }
@@ -226,5 +258,46 @@ public class State {
     @Override
     public int hashCode(){
         return Objects.hash(centers, corners);
+    }
+
+    public static void main(String[] args) {
+        String txt = "";
+
+        Path folderPath = Paths.get(System.getProperty("user.home"), ".javaskewb");
+        File file = folderPath.resolve("idsWCA.bin").toFile();
+        try {
+            java.nio.file.Files.createDirectories(folderPath);
+        } catch (IOException ex) {
+            ex.printStackTrace();
+            return;
+        }
+
+        Deque<State> states = new ArrayDeque<>(3200000);
+        State solved = State.getSolvedState();
+
+        try (BufferedReader reader = new BufferedReader(new FileReader(txt))){
+            String line;
+            while ((line = reader.readLine()) != null) {
+                states.add(new State(Arrays.stream(line.split(",")).map(Integer::parseInt).toList()));
+            }
+        } catch (IOException ex){}
+
+        System.out.println("All states");
+
+        int count = 0;
+        try (DataOutputStream output = new DataOutputStream(
+                new BufferedOutputStream(new FileOutputStream(file)))) {
+            for (State state : states){
+                output.writeLong(StateRank.getBitState(state).getId());
+                if (++count % 1000 == 0)
+                    System.out.println(count);
+            }
+        }
+
+        catch (IOException ex){
+            ex.printStackTrace();
+        }
+
+
     }
 }
