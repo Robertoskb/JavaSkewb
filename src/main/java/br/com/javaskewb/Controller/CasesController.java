@@ -15,12 +15,14 @@ import br.com.javaskewb.core.Patterns.base.Case;
 
 import br.com.javaskewb.core.Patterns.base.Cases;
 import br.com.javaskewb.core.Patterns.utils.TreeCases;
+import br.com.javaskewb.scrambles.ScrambleGenerator;
 import br.com.javaskewb.ui.ScreenManager;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.input.KeyCode;
 import javafx.scene.layout.GridPane;
 
 import javafx.scene.layout.HBox;
@@ -74,6 +76,12 @@ public class CasesController {
     @FXML
     private Button btnSortByState;
 
+    @FXML
+    private Label lbScramble;
+
+    @FXML
+    private Button btnScramble;
+
     private int currentPage = 1;
 
     private final Methods methods = Methods.getInstance();
@@ -92,6 +100,8 @@ public class CasesController {
     private final Manager manager = Manager.getInstance();
 
     private final ScreenManager screenManager = ScreenManager.getInstance();
+
+    private final ScrambleGenerator scrambleGenerator = new ScrambleGenerator();
 
     public CasesController() throws IOException {
     }
@@ -129,6 +139,10 @@ public class CasesController {
         });
 
         methodsContainer.getChildren().add(button);
+
+        btnScramble.setOnMouseClicked(event -> {
+            lbScramble.setText(scrambleGenerator.randomCase(currentCases).toString());
+        });
 
     }
 

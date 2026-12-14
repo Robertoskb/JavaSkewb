@@ -89,19 +89,19 @@ public class State {
 
         String[] moves = "x y z x' y' z'".split(" ");
 
-        LinkedQueue<CentersFaces> queue = new LinkedQueue<>();
-        queue.enqueue(new CentersFaces(Moves.getCenterMatrix(), Moves.getFacesMatrix()));
+        LinkedList<CentersFaces> queue = new LinkedList<>();
+        queue.add(new CentersFaces(Moves.getCenterMatrix(), Moves.getFacesMatrix()));
 
         AdvancedMoves advancedMoves = new AdvancedMoves();
 
         while (!queue.isEmpty()){
-            CentersFaces centersFaces = queue.dequeue();
+            CentersFaces centersFaces = queue.poll();
             for (String move: moves){
                 CentersFaces newCentersFaces = Moves.mulCenterFaces(advancedMoves.getMove(move), centersFaces);
 
                 if (!centersFacesList.contains(newCentersFaces)){
                     centersFacesList.add(newCentersFaces);
-                    queue.enqueue(newCentersFaces);
+                    queue.add(newCentersFaces);
                 }
 
             }
